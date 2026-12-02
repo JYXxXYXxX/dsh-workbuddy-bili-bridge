@@ -2,7 +2,7 @@
   <img src="docs/assets/dsh-connect-workbuddy-usage-card.png" width="640" alt="dsh-connect-workbuddy settings card: model directory with multipliers, image and off-thinking switches, promo badges (this view carries no account data)" />
 </p>
 
-<h1 align="center">dsh-connect-workbuddy</h1>
+<h1 align="center">dsh-workbuddy-bili-bridge</h1>
 
 <p align="center"><b>Connect locally signed-in WorkBuddy models — CN and international — to DeepSeek Harness: read each model's credit multiplier automatically, toggle image input per model, switch between multiple accounts, and keep daily check-in with a read-only credits overview in capsule readouts on the card and in the composer.</b></p>
 
@@ -15,7 +15,17 @@
   <a href="https://dshfind.com/plugins/dingminhua/dsh-connect-workbuddy"><img src="https://dshfind.com/api/badge/dingminhua/dsh-connect-workbuddy" alt="dshfind plugin"></a>
 </p>
 
-[English](README.en.md) | 中文
+[English](README.en.md) | [中文](README.md)
+
+> **Fork notice:** this is a fork of [dingminhua/dsh-connect-workbuddy](https://github.com/dingminhua/dsh-connect-workbuddy) (MIT). It tunnels WorkBuddy outbound requests through the local bili proxy so they are attributed to the current DSH session and become eligible for context compression, under a separate `workbuddy-bili` provider that coexists with the original one. Most of the documentation below is inherited from upstream; read it with this in mind.
+
+### Changes in this fork (bili bridge)
+
+- Registers a new provider `workbuddy-bili` / `workbuddy-bili-global` alongside the original `workbuddy`, without replacing it.
+- `WorkBuddyUpstreamClient.chatStream` rewrites its outbound URL through `lib/bili-bridge.js` to `http://127.0.0.1:18787/bili/<original-url>` and injects four headers: `x-bili-plugin` / `x-bili-plugin-conversation` (session attribution) plus `x-bili-plugin-agent: main` / `x-bili-plugin-purpose: conversation` (declare a real conversation turn).
+- **Key pitfall:** attribution headers alone make bili demote the request to a side request and skip compression by design (issue #388); large requests fail with 413 `side_request_payload_too_large`. Declaring `agent: main` + `purpose: conversation` is required to enter the compressible main lane — verified on a 1 MB request going from 413 to 200.
+- Environment: `BILI_BRIDGE_PROXY` (default `http://127.0.0.1:18787`), `BILI_BRIDGE_ENABLED=0` to bypass, `BILI_BRIDGE_MODE=plugin|wire`, `BILI_BRIDGE_TTL_MS` (default 5000), `BILI_BRIDGE_SID` to pin the conversation id explicitly (recommended when multiple DSH sessions are live — `fallback=latest` can drift). Fails open to direct upstream when bili is unavailable.
+- `wire` mode injects no bili headers and lets bili inject compression tools into the request body instead.
 
 A [DeepSeek Harness (DSH)](https://github.com/deepseek-ai/deepseek-harness) bundle plugin that connects locally signed-in WorkBuddy models to the DSH model picker — **both the CN app and the international WorkBuddy AI app are supported** — with an account pool, selectable model management, and a set of read-only capabilities built around credits: **every catalog refresh reads each model's credit multiplier from upstream** (the `x0.79` figure comes entirely from the upstream catalog; the plugin neither hard-codes it nor guesses), image input is toggled per model, multiple accounts can be switched or fail over automatically through the pool, and daily check-in plus read-only credit overviews shown as compact pills on the card and in the composer. **The CN and international sides are two parallel providers (`workbuddy` / `workbuddy-global`) that can be used at the same time**; the settings page separates them with tabs for convenient management. All it needs is a WorkBuddy sign-in on this machine — or **one sign-in from the browser**.
 

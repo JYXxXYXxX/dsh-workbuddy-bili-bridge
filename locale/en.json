@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "DSH WorkBuddy bili Bridge",
+    "description": "Fork of dsh-connect-workbuddy that tunnels WorkBuddy outbound chat through the local bili proxy so requests are attributed to the live DSH conversation and context compaction becomes available. Shares the same WorkBuddy sign-in and credential vault; registers a separate provider (workbuddy-bili) that coexists with the original."
+  }
+}
